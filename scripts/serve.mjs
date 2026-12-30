@@ -7,6 +7,7 @@ const paths = new Map([
   ['/', ['index.html', 'text/html']],
   ['/styles.css', ['styles.css', 'text/css']],
   ['/brand-mark.png', ['brand-mark.png', 'image/png']],
+  ['/apple-touch-icon.png', ['apple-touch-icon.png', 'image/png']],
   ['/receiver.webp', ['receiver.webp', 'image/webp']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/stations.js', ['stations.js', 'text/javascript']],
