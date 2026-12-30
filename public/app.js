@@ -6,6 +6,15 @@ const appleMobile = /iP(hone|od|ad)/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const preferNativeHls = appleMobile || navigator.vendor === 'Apple Computer, Inc.';
 const stationById = new Map(stations.map((station) => [station.id, station]));
+const stationGroup = (station) => station.group || '其他';
+const groupPriority = new Map([['中央电台', -1], ['外国电台', 1], ['其他', 2]]);
+const groupCollator = new Intl.Collator('zh-Hans-CN-u-co-pinyin');
+const stationsByGroup = [...stations].sort((a, b) => {
+  const first = stationGroup(a);
+  const second = stationGroup(b);
+  return (groupPriority.get(first) ?? 0) - (groupPriority.get(second) ?? 0) ||
+    groupCollator.compare(first, second);
+});
 const categories = ['全部', '新闻资讯', '音乐', '交通出行', '财经商业', '戏曲故事', '生活服务', '体育', '收藏'];
 const settings = loadSettings();
 const favorites = new Set(settings.favorites);
@@ -76,11 +85,13 @@ function renderLogo(image, logo) {
 
 function visibleStations() {
   const query = search.value.trim().toLocaleLowerCase();
-  return stations.filter((station) => {
+  const catalog = category === '全部' ? stationsByGroup : stations;
+  return catalog.filter((station) => {
     const inCategory = category === '全部' || station.categories?.includes(category) ||
       (category === '收藏' && favorites.has(station.id));
-    const inGroup = !group || station.group === group;
-    const description = [station.name, station.alias, station.language, station.region, station.group, station.mark].join(' ');
+    const regionGroup = stationGroup(station);
+    const inGroup = !group || regionGroup === group;
+    const description = [station.name, station.alias, station.language, station.region, regionGroup, station.mark].join(' ');
     return inCategory && inGroup && description.toLocaleLowerCase().includes(query);
   });
 }
@@ -107,7 +118,7 @@ function renderFilters() {
 }
 
 function renderRegionOptions() {
-  const availableGroups = new Set(stations.map((station) => station.group));
+  const availableGroups = new Set(stations.map(stationGroup));
   const groups = ['', ...stationGroups.filter((name) => availableGroups.has(name))];
   for (const name of groups) {
     const button = document.createElement('button');
@@ -188,7 +199,7 @@ function stationRow(station) {
       const nextRow = row.nextElementSibling ?? row.previousElementSibling;
       renderDirectory();
       const nextId = nextRow?.dataset.id;
-      const nextFavorite = [...stationList.children].find((item) => item.dataset.id === nextId);
+      const nextFavorite = [...stationList.querySelectorAll('.station-row')].find((item) => item.dataset.id === nextId);
       (nextFavorite?.querySelector('.favorite') ?? filters.querySelector('[aria-pressed="true"]')).focus();
     } else {
       updateFavoriteButton(favorite, station);
@@ -199,7 +210,7 @@ function stationRow(station) {
 }
 
 function highlightCurrent() {
-  for (const row of stationList.children) {
+  for (const row of stationList.querySelectorAll('.station-row')) {
     const current = row.dataset.id === selected.id;
     row.dataset.current = String(current);
     const button = row.querySelector('.station-select');
@@ -208,9 +219,36 @@ function highlightCurrent() {
   }
 }
 
+function stationRows(list, label) {
+  const rows = document.createElement('ul');
+  rows.className = 'station-list';
+  rows.setAttribute('aria-label', label);
+  rows.append(...list.map(stationRow));
+  return rows;
+}
+
+function stationSections(list) {
+  const sections = new Map();
+  for (const station of list) {
+    const name = stationGroup(station);
+    if (!sections.has(name)) sections.set(name, []);
+    sections.get(name).push(station);
+  }
+
+  return Array.from(sections, ([name, entries]) => {
+    const section = document.createElement('section');
+    section.className = 'station-group';
+    const heading = document.createElement('h3');
+    heading.textContent = name;
+    section.append(heading, stationRows(entries, name));
+    return section;
+  });
+}
+
 function renderDirectory() {
   const visible = visibleStations();
-  stationList.replaceChildren(...visible.map(stationRow));
+  const lists = category === '全部' ? stationSections(visible) : [stationRows(visible, '电台列表')];
+  stationList.replaceChildren(...lists);
   highlightCurrent();
   byId('station-count').textContent = `${visible.length} 个电台`;
   const empty = byId('empty-state');
