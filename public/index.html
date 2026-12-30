@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#141210">
   <meta name="description" content="白玉兰FM，在手机和电脑上收听网络电台。">
   <title>白玉兰FM</title>
+  <link rel="icon" type="image/png" sizes="96x96" href="./brand-mark.png">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./vendor/hls.min.js"></script>
   <script type="module" src="./app.js"></script>
@@ -13,7 +14,7 @@
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <h1><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>白玉兰FM</h1>
+      <h1><img class="brand-icon" src="./brand-mark.png" width="36" height="36" alt="">白玉兰FM</h1>
       <a class="jump-link" href="#directory">浏览电台 <span aria-hidden="true">↓</span></a>
     </div>
   </header>
@@ -53,7 +54,7 @@
     <section class="directory" id="directory" aria-labelledby="directory-title">
       <div class="directory-heading">
         <h2 id="directory-title">电台目录</h2>
-        <span id="station-count"></span>
+        <span id="station-count" aria-live="polite"></span>
       </div>
       <label class="search">
         <span class="visually-hidden">搜索电台</span>

@@ -30,7 +30,7 @@ docker run -d --name web-radio-player --restart unless-stopped \
 
 ## 维护电台
 
-在 `public/stations.js` 维护电台目录和分组。保留现有电台的 `id`，以便用户继续使用收藏。优先使用 HTTPS 直播地址，并将 `format` 标为 `hls` 或 `audio`。将 PNG 或 JPEG 台标放入 `public/logos/`，用字母、数字、连字符或下划线命名，再将 `logo` 指向对应文件。未配置台标时，播放器显示电台名称缩写。
+在 `public/stations.js` 维护电台目录和分组。保留现有电台的 `id`，以便用户继续使用收藏。按主要节目将 `category` 填为 `新闻资讯` 或 `音乐`，其他电台在「全部」中浏览。优先使用 HTTPS 直播地址，并将 `format` 标为 `hls` 或 `audio`。将 PNG 或 JPEG 台标放入 `public/logos/`，用字母、数字、连字符或下划线命名，再将 `logo` 指向对应文件。未配置台标时，播放器显示电台名称缩写。
 
 JavaScript HLS 播放要求上游允许网页来源跨域读取播放列表和分片。目录中带 `relay: true` 的 HLS 电台由 Node 服务同源转发，允许访问的上游主机维护在 `scripts/hls-relay.mjs`。iPhone 和 iPad 使用系统音量键调节音量。
 

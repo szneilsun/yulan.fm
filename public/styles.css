@@ -61,19 +61,11 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .brand-icon {
+  display: block;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  display: inline-flex;
-  place-content: center;
-  align-items: center;
-  gap: 3px;
+  flex: 0 0 auto;
 }
-.brand-icon i { width: 2px; height: 12px; border-radius: 2px; background: currentColor; }
-.brand-icon i:nth-child(2) { height: 19px; }
-.brand-icon i:nth-child(3) { height: 9px; }
 
 .jump-link {
   color: var(--muted);
