@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { createHlsRelay } from './hls-relay.mjs';
 
 const paths = new Map([
@@ -16,15 +17,14 @@ const paths = new Map([
   ['/vendor/hls.min.js.map', ['vendor/hls.min.js.map', 'application/json']],
   ['/vendor/hls-license.txt', ['vendor/hls-license.txt', 'text/plain']],
 ]);
-const dist = new URL('../dist/', import.meta.url);
-await stat(new URL('index.html', dist)).catch(() => {
-  console.error('请先运行 npm run build');
-  process.exit(1);
-});
-const { stations } = await import(new URL('stations.js', dist));
-const relayHls = createHlsRelay(stations);
+export async function createAppServer(dist = new URL('../dist/', import.meta.url)) {
+  await stat(new URL('index.html', dist)).catch(() => {
+    throw new Error('请先运行 npm run build');
+  });
+  const { stations } = await import(new URL('stations.js', dist));
+  const relayHls = createHlsRelay(stations);
 
-const server = createServer(async (request, response) => {
+  return createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
     return;
@@ -67,8 +67,17 @@ const server = createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end();
   }
-});
+  });
+}
 
-const port = Number(process.env.PORT ?? 8080);
-const host = process.env.HOST ?? '127.0.0.1';
-server.listen(port, host, () => console.log(`Web Radio · http://${host}:${server.address().port}`));
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    const server = await createAppServer();
+    const port = Number(process.env.PORT ?? 8080);
+    const host = process.env.HOST ?? '127.0.0.1';
+    server.listen(port, host, () => console.log(`Web Radio · http://${host}:${server.address().port}`));
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+}
