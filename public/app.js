@@ -6,6 +6,8 @@ const appleMobile = /iP(hone|od|ad)/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const preferNativeHls = appleMobile || navigator.vendor === 'Apple Computer, Inc.';
 const stationById = new Map(stations.map((station) => [station.id, station]));
+const quickCategories = ['全部', '新闻资讯', '音乐', '交通出行', '收藏'];
+const extraCategories = ['财经商业', '戏曲故事', '生活服务', '体育'];
 const settings = loadSettings();
 const favorites = new Set(settings.favorites);
 let selected = stationById.get(settings.stationId) ?? stations[0];
@@ -22,6 +24,7 @@ const audioHost = byId('audio-host');
 const filters = byId('filters');
 const stationList = byId('station-list');
 const groupFilter = byId('station-group');
+const moreCategories = byId('more-categories');
 const search = byId('search');
 
 function loadSettings() {
@@ -73,7 +76,7 @@ function renderLogo(image, logo) {
 function visibleStations() {
   const query = search.value.trim().toLocaleLowerCase();
   return stations.filter((station) => {
-    const inCategory = category === '全部' || station.category === category ||
+    const inCategory = category === '全部' || station.categories?.includes(category) ||
       (category === '收藏' && favorites.has(station.id));
     const inGroup = !groupFilter.value || station.group === groupFilter.value;
     const description = [station.name, station.alias, station.language, station.region, station.group, station.mark].join(' ');
@@ -81,24 +84,31 @@ function visibleStations() {
   });
 }
 
+function selectCategory(name) {
+  category = name || '全部';
+  for (const button of filters.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.category === category));
+  }
+  moreCategories.value = extraCategories.includes(category) ? category : '';
+  moreCategories.dataset.active = String(Boolean(moreCategories.value));
+  renderDirectory();
+}
+
 function renderFilters() {
   const availableGroups = new Set(stations.map((station) => station.group));
   for (const group of stationGroups) {
     if (availableGroups.has(group)) groupFilter.add(new Option(group, group));
   }
-  const categories = ['全部', ...new Set(stations.flatMap((station) => station.category ?? [])), '收藏'];
-  for (const name of categories) {
+  for (const name of extraCategories) moreCategories.add(new Option(name, name));
+  moreCategories.addEventListener('change', () => selectCategory(moreCategories.value));
+  for (const name of quickCategories) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'filter';
     button.textContent = name;
+    button.dataset.category = name;
     button.setAttribute('aria-pressed', String(name === category));
-    button.addEventListener('click', () => {
-      category = name;
-      filters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
-      button.setAttribute('aria-pressed', 'true');
-      renderDirectory();
-    });
+    button.addEventListener('click', () => selectCategory(name));
     filters.append(button);
   }
 }

@@ -326,8 +326,8 @@ h1, h2, h3, p { margin: 0; }
   gap: 8px 12px;
   padding-block: 14px 16px;
 }
-.group-filter { min-width: 0; position: relative; }
-.group-filter::after {
+.filter-select { min-width: 0; position: relative; }
+.filter-select::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -339,7 +339,7 @@ h1, h2, h3, p { margin: 0; }
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
-.group-filter select {
+.filter-select select {
   appearance: none;
   min-height: 42px;
   max-width: 100%;
@@ -350,7 +350,7 @@ h1, h2, h3, p { margin: 0; }
   color: var(--ink);
   font-size: .875rem;
 }
-.group-filter select:hover { border-color: #745540; }
+.filter-select select:hover { border-color: #745540; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .filter {
   min-height: 42px;
@@ -362,7 +362,11 @@ h1, h2, h3, p { margin: 0; }
   font-size: .86rem;
 }
 .filter:hover { color: var(--ink); background: var(--panel); }
-.filter[aria-pressed="true"] { color: var(--accent); background: var(--selected); border-color: #745540; }
+.filter[aria-pressed="true"], .filter-select select[data-active="true"] {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: #745540;
+}
 
 .station-list {
   padding: 0;
@@ -441,6 +445,7 @@ h1, h2, h3, p { margin: 0; }
   .volume { margin-top: 9px; }
   .search { margin-top: 13px; }
   .directory-filters { padding-block: 10px 13px; }
-  .group-filter select { min-height: 44px; }
-  .filter { min-height: 44px; padding-inline: 10px; }
+  .filter-select select { min-height: 44px; }
+  .filters { flex-basis: 100%; }
+  .filter { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding-inline: 4px; }
 }
