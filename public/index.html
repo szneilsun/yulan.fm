@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="description" content="在手机和电脑上收听网络电台。">
+  <title>网络电台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./vendor/hls.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <h1>网络电台</h1>
+      <a class="jump-link" href="#directory">浏览电台 <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="player" aria-label="播放器">
+      <div class="player-heading">
+        <h2>播放器</h2>
+        <p id="playback-status" class="status" role="status" data-state="idle">等待播放</p>
+      </div>
+      <div class="station-art" id="station-art" aria-hidden="true">
+        <div class="art-waves"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="station-mark"></span>
+      </div>
+      <div class="station-summary">
+        <h3 id="current-name"></h3>
+        <p id="current-detail"></p>
+      </div>
+      <div class="transport">
+        <button id="previous" class="transport-button" type="button" aria-label="上一台">上一台</button>
+        <button id="toggle-play" class="play-button" type="button" aria-label="播放">
+          <span class="play-symbol" aria-hidden="true"></span>
+          <span id="play-label">播放</span>
+        </button>
+        <button id="next" class="transport-button" type="button" aria-label="下一台">下一台</button>
+      </div>
+      <label id="volume-control" class="volume">
+        <span>音量</span>
+        <input id="volume" type="range" min="0" max="100" value="75">
+      </label>
+      <div id="audio-host" hidden></div>
+    </section>
+
+    <section class="directory" id="directory" aria-labelledby="directory-title">
+      <div class="directory-heading">
+        <h2 id="directory-title">电台目录</h2>
+        <span id="station-count"></span>
+      </div>
+      <label class="search">
+        <span class="visually-hidden">搜索电台</span>
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="search" type="search" placeholder="搜索电台、语言或地区" autocomplete="off">
+      </label>
+      <div id="filters" class="filters" role="group" aria-label="按分类筛选"></div>
+      <ul id="station-list" class="station-list" aria-label="电台列表"></ul>
+      <p class="empty-state" id="empty-state" hidden></p>
+    </section>
+    <noscript>请启用 JavaScript 来加载电台和启动播放。</noscript>
+  </main>
+</body>
+</html>

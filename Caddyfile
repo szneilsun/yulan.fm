@@ -1,0 +1,9 @@
+{$RADIO_SITE::8080} {
+	root * /srv
+	encode zstd gzip
+	header {
+		Cache-Control no-cache
+		X-Content-Type-Options nosniff
+	}
+	file_server
+}

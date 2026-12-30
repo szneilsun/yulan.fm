@@ -1,0 +1,51 @@
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { createServer } from 'node:http';
+
+const paths = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/styles.css', ['styles.css', 'text/css']],
+  ['/app.js', ['app.js', 'text/javascript']],
+  ['/stations.js', ['stations.js', 'text/javascript']],
+  ['/vendor/hls.min.js', ['vendor/hls.min.js', 'text/javascript']],
+  ['/vendor/hls.min.js.map', ['vendor/hls.min.js.map', 'application/json']],
+  ['/vendor/hls-license.txt', ['vendor/hls-license.txt', 'text/plain']],
+]);
+const dist = new URL('../dist/', import.meta.url);
+await stat(new URL('index.html', dist)).catch(() => {
+  console.error('请先运行 npm run build');
+  process.exit(1);
+});
+
+const server = createServer(async (request, response) => {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+
+  const entry = paths.get(request.url.split('?', 1)[0]);
+  if (!entry) {
+    response.writeHead(404).end();
+    return;
+  }
+
+  const [name, type] = entry;
+  const file = new URL(name, dist);
+  try {
+    const { size } = await stat(file);
+    response.writeHead(200, {
+      'Content-Type': `${type}; charset=utf-8`,
+      'Content-Length': size,
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (request.method === 'HEAD') response.end();
+    else createReadStream(file).on('error', () => response.destroy()).pipe(response);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+
+const port = Number(process.env.PORT ?? 8080);
+const host = process.env.HOST ?? '127.0.0.1';
+server.listen(port, host, () => console.log(`Web Radio · http://${host}:${server.address().port}`));

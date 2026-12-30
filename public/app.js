@@ -1,0 +1,355 @@
+import { stations } from './stations.js';
+
+const settingsKey = 'web-radio-settings-v1';
+const appleMobile = /iP(hone|od|ad)/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const preferNativeHls = appleMobile || navigator.vendor === 'Apple Computer, Inc.';
+const stationById = new Map(stations.map((station) => [station.id, station]));
+const settings = loadSettings();
+const favorites = new Set(settings.favorites);
+let selected = stationById.get(settings.stationId) ?? stations[0];
+let category = '全部';
+let active = null;
+let retryTimer = null;
+let retryCount = 0;
+
+const byId = (id) => document.getElementById(id);
+const status = byId('playback-status');
+const play = byId('toggle-play');
+const volume = byId('volume');
+const audioHost = byId('audio-host');
+const filters = byId('filters');
+const stationList = byId('station-list');
+const search = byId('search');
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey)) ?? {};
+    return {
+      stationId: saved.stationId,
+      volume: Number.isFinite(saved.volume) ? Math.min(100, Math.max(0, saved.volume)) : 75,
+      favorites: Array.isArray(saved.favorites) ? saved.favorites.filter((id) => stationById.has(id)) : [],
+    };
+  } catch {
+    return { volume: 75, favorites: [] };
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(settingsKey, JSON.stringify({
+      stationId: selected.id,
+      volume: Number(volume.value),
+      favorites: [...favorites],
+    }));
+  } catch {
+    // The player can still run when browser storage is unavailable.
+  }
+}
+
+function stationDetail(station) {
+  return `${station.language} · ${station.region}`;
+}
+
+function visibleStations() {
+  const query = search.value.trim().toLocaleLowerCase();
+  return stations.filter((station) => {
+    const inCategory = category === '全部' || station.category === category ||
+      (category === '收藏' && favorites.has(station.id));
+    const description = [station.name, station.language, station.region, station.mark].join(' ');
+    return inCategory && description.toLocaleLowerCase().includes(query);
+  });
+}
+
+function renderFilters() {
+  const categories = ['全部', ...new Set(stations.map((station) => station.category)), '收藏'];
+  for (const name of categories) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'filter';
+    button.textContent = name;
+    button.setAttribute('aria-pressed', String(name === category));
+    button.addEventListener('click', () => {
+      category = name;
+      filters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+      renderDirectory();
+    });
+    filters.append(button);
+  }
+}
+
+function updateFavoriteButton(button, station) {
+  const favorite = favorites.has(station.id);
+  button.querySelector('span').textContent = favorite ? '♥' : '♡';
+  button.setAttribute('aria-pressed', String(favorite));
+}
+
+function stationRow(station) {
+  const row = document.createElement('li');
+  row.className = 'station-row';
+  row.dataset.id = station.id;
+
+  const choose = document.createElement('button');
+  choose.type = 'button';
+  choose.className = 'station-select';
+  choose.addEventListener('click', () => chooseStation(station));
+
+  const mark = document.createElement('span');
+  mark.className = 'station-mark';
+  mark.setAttribute('aria-hidden', 'true');
+  mark.style.setProperty('--station-color', station.color);
+  mark.textContent = station.mark;
+
+  const label = document.createElement('span');
+  label.className = 'station-label';
+  const name = document.createElement('span');
+  name.className = 'station-name';
+  name.textContent = station.name;
+  const detail = document.createElement('span');
+  detail.className = 'station-detail';
+  detail.textContent = stationDetail(station);
+  label.append(name, detail);
+  choose.append(mark, label);
+
+  const favorite = document.createElement('button');
+  favorite.type = 'button';
+  favorite.className = 'favorite';
+  favorite.setAttribute('aria-label', `收藏 ${station.name}`);
+  const heart = document.createElement('span');
+  heart.setAttribute('aria-hidden', 'true');
+  favorite.append(heart);
+  updateFavoriteButton(favorite, station);
+  favorite.addEventListener('click', () => {
+    if (favorites.has(station.id)) favorites.delete(station.id);
+    else favorites.add(station.id);
+    saveSettings();
+    if (category === '收藏') {
+      const nextRow = row.nextElementSibling ?? row.previousElementSibling;
+      renderDirectory();
+      const nextId = nextRow?.dataset.id;
+      const nextFavorite = [...stationList.children].find((item) => item.dataset.id === nextId);
+      (nextFavorite?.querySelector('.favorite') ?? filters.querySelector('[aria-pressed="true"]')).focus();
+    } else {
+      updateFavoriteButton(favorite, station);
+    }
+  });
+  row.append(choose, favorite);
+  return row;
+}
+
+function highlightCurrent() {
+  for (const row of stationList.children) {
+    const current = row.dataset.id === selected.id;
+    row.dataset.current = String(current);
+    const button = row.querySelector('.station-select');
+    if (current) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+}
+
+function renderDirectory() {
+  const visible = visibleStations();
+  stationList.replaceChildren(...visible.map(stationRow));
+  highlightCurrent();
+  byId('station-count').textContent = `${visible.length} 个电台`;
+  const empty = byId('empty-state');
+  empty.hidden = visible.length > 0;
+  empty.textContent = category === '收藏' && !search.value.trim() ? '还没有收藏的电台' : '没有找到匹配的电台';
+}
+
+function renderCurrent() {
+  byId('current-name').textContent = selected.name;
+  byId('current-detail').textContent = stationDetail(selected);
+  byId('station-mark').textContent = selected.mark;
+  byId('station-art').style.setProperty('--station-color', selected.color);
+  highlightCurrent();
+
+  if ('mediaSession' in navigator && 'MediaMetadata' in window) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: selected.name,
+      artist: stationDetail(selected),
+    });
+  }
+}
+
+function setPlaybackState(state, message) {
+  if (status.textContent !== message) status.textContent = message;
+  status.dataset.state = state;
+  const running = state === 'playing' || state === 'loading';
+  const label = state === 'error' ? '重试' : running ? '暂停' : '播放';
+  play.dataset.active = String(running);
+  play.setAttribute('aria-label', label);
+  byId('play-label').textContent = label;
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.playbackState = state === 'idle' ? 'none' : running ? 'playing' : 'paused';
+  }
+}
+
+function releaseAudio() {
+  if (!active) return;
+  const playback = active;
+  active = null;
+  clearTimeout(playback.timeout);
+  playback.hls?.destroy();
+  playback.audio.pause();
+  playback.audio.removeAttribute('src');
+  playback.audio.load();
+  playback.audio.remove();
+}
+
+function stopPlayback() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  releaseAudio();
+  setPlaybackState('paused', '已暂停');
+}
+
+function playbackFailed(playback, message, recoverable) {
+  if (active !== playback) return;
+  releaseAudio();
+
+  if (!recoverable || retryCount >= 2) {
+    setPlaybackState('error', message);
+    return;
+  }
+
+  retryCount += 1;
+  setPlaybackState('loading', `连接中断，正在重连（${retryCount}/2）`);
+  const station = playback.station;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    openAudio(station);
+  }, retryCount * 1200);
+}
+
+function watchBuffering(playback, message) {
+  setPlaybackState('loading', message);
+  if (playback.timeout !== null) return;
+  playback.timeout = setTimeout(() => {
+    playbackFailed(playback, '连接电台超时，请重试', true);
+  }, 18000);
+}
+
+function openAudio(station) {
+  const audio = document.createElement('audio');
+  audio.preload = 'none';
+  audio.volume = Number(volume.value) / 100;
+  const playback = { audio, station, hls: null, timeout: null };
+  active = playback;
+  audioHost.append(audio);
+
+  audio.addEventListener('playing', () => {
+    if (active !== playback) return;
+    clearTimeout(playback.timeout);
+    playback.timeout = null;
+    setPlaybackState('playing', '正在播放');
+  });
+  audio.addEventListener('waiting', () => {
+    if (active === playback) watchBuffering(playback, '正在缓冲…');
+  });
+  audio.addEventListener('pause', () => {
+    if (active === playback && !audio.ended && !audio.error) stopPlayback();
+  });
+  audio.addEventListener('ended', () => playbackFailed(playback, '直播已断开，请重试', true));
+  audio.addEventListener('error', () => {
+    playbackFailed(playback, '直播源暂时无法播放', audio.error?.code === MediaError.MEDIA_ERR_NETWORK);
+  });
+
+  watchBuffering(playback, '正在连接…');
+  const Hls = window.Hls;
+  const isHls = station.format === 'hls';
+  const nativeHls = isHls && Boolean(audio.canPlayType('application/vnd.apple.mpegurl'));
+  // Some Chrome versions advertise native HLS but cannot decode certain audio-only streams.
+  const useHlsJs = isHls && Hls?.isSupported() && (!nativeHls || !preferNativeHls);
+  if (useHlsJs) {
+    const hls = new Hls();
+    playback.hls = hls;
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (data.fatal) {
+        playbackFailed(playback, '无法连接直播源，请重试', data.type === Hls.ErrorTypes.NETWORK_ERROR);
+      }
+    });
+    hls.attachMedia(audio);
+    hls.loadSource(station.url);
+  } else if (isHls && !nativeHls) {
+    playbackFailed(playback, '当前浏览器无法播放该 HLS 电台', false);
+    return;
+  } else {
+    audio.src = station.url;
+  }
+
+  if (active !== playback) return;
+  audio.play().catch((error) => {
+    if (active !== playback) return;
+    if (error.name === 'NotAllowedError') {
+      releaseAudio();
+      setPlaybackState('paused', '点按播放开始收听');
+    } else {
+      playbackFailed(playback, '直播源暂时无法播放', false);
+    }
+  });
+}
+
+function startPlayback() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  retryCount = 0;
+  releaseAudio();
+  openAudio(selected);
+}
+
+function chooseStation(station) {
+  if (selected.id === station.id && (active || retryTimer !== null)) return;
+  selected = station;
+  renderCurrent();
+  saveSettings();
+  startPlayback();
+}
+
+function stepStation(direction) {
+  const visible = visibleStations();
+  const queue = visible.length ? visible : stations;
+  const current = queue.findIndex((station) => station.id === selected.id);
+  if (current === -1) {
+    chooseStation(direction > 0 ? queue[0] : queue.at(-1));
+    return;
+  }
+  chooseStation(queue[(current + direction + queue.length) % queue.length]);
+}
+
+byId('volume-control').hidden = appleMobile;
+volume.value = settings.volume;
+volume.addEventListener('input', () => {
+  if (active) active.audio.volume = Number(volume.value) / 100;
+  saveSettings();
+});
+search.addEventListener('input', renderDirectory);
+byId('previous').addEventListener('click', () => stepStation(-1));
+byId('next').addEventListener('click', () => stepStation(1));
+play.addEventListener('click', () => {
+  if (active || retryTimer !== null) stopPlayback();
+  else startPlayback();
+});
+
+if ('mediaSession' in navigator) {
+  const actions = {
+    play: () => { if (!active && retryTimer === null) startPlayback(); },
+    pause: stopPlayback,
+    stop: stopPlayback,
+    previoustrack: () => stepStation(-1),
+    nexttrack: () => stepStation(1),
+  };
+  for (const [action, handler] of Object.entries(actions)) {
+    try {
+      navigator.mediaSession.setActionHandler(action, handler);
+    } catch {
+      // Each browser exposes its own set of Media Session actions.
+    }
+  }
+}
+
+renderFilters();
+renderDirectory();
+renderCurrent();
