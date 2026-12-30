@@ -7,13 +7,17 @@ const appleMobile = /iP(hone|od|ad)/.test(navigator.userAgent) ||
 const preferNativeHls = appleMobile || navigator.vendor === 'Apple Computer, Inc.';
 const stationById = new Map(stations.map((station) => [station.id, station]));
 const stationGroup = (station) => station.group || '其他';
-const groupPriority = new Map([['中央电台', -1], ['外国电台', 1], ['其他', 2]]);
+const preferredGroupOrder = ['中央电台', '江苏', '上海', '北京', '外国电台', '安徽', '浙江'];
+const groupPriority = new Map(preferredGroupOrder.map((name, index) => [name, index]));
+const defaultGroupPriority = preferredGroupOrder.length;
+groupPriority.set('其他', defaultGroupPriority + 1);
 const groupCollator = new Intl.Collator('zh-Hans-CN-u-co-pinyin');
 const stationsByGroup = [...stations].sort((a, b) => {
   const first = stationGroup(a);
   const second = stationGroup(b);
-  return (groupPriority.get(first) ?? 0) - (groupPriority.get(second) ?? 0) ||
-    groupCollator.compare(first, second);
+  const firstPriority = groupPriority.get(first) ?? defaultGroupPriority;
+  const secondPriority = groupPriority.get(second) ?? defaultGroupPriority;
+  return firstPriority - secondPriority || groupCollator.compare(first, second);
 });
 const categories = ['全部', '新闻资讯', '音乐', '交通出行', '财经商业', '戏曲故事', '生活服务', '体育', '收藏'];
 const settings = loadSettings();
