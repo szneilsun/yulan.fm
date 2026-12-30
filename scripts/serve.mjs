@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { createHlsRelay } from './hls-relay.mjs';
 
 const paths = new Map([
   ['/', ['index.html', 'text/html']],
@@ -16,6 +17,8 @@ await stat(new URL('index.html', dist)).catch(() => {
   console.error('请先运行 npm run build');
   process.exit(1);
 });
+const { stations } = await import(new URL('stations.js', dist));
+const relayHls = createHlsRelay(stations);
 
 const server = createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -23,7 +26,23 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  const entry = paths.get(request.url.split('?', 1)[0]);
+  const pathname = request.url.split('?', 1)[0];
+  if (pathname.startsWith('/hls/')) {
+    await relayHls(request, response, pathname);
+    return;
+  }
+  if (pathname === '/runtime.js') {
+    response.writeHead(200, {
+      'Content-Type': 'text/javascript; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    }).end(request.method === 'HEAD' ? undefined : 'export const hlsRelay = true;\n');
+    return;
+  }
+  const logo = pathname.match(/^\/logos\/[\w-]+\.(jpe?g|png)$/);
+  const entry = logo
+    ? [pathname.slice(1), logo[1] === 'png' ? 'image/png' : 'image/jpeg']
+    : paths.get(pathname);
   if (!entry) {
     response.writeHead(404).end();
     return;
@@ -34,7 +53,7 @@ const server = createServer(async (request, response) => {
   try {
     const { size } = await stat(file);
     response.writeHead(200, {
-      'Content-Type': `${type}; charset=utf-8`,
+      'Content-Type': logo ? type : `${type}; charset=utf-8`,
       'Content-Length': size,
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',

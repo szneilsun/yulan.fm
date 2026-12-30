@@ -27,6 +27,7 @@
       <div class="station-art" id="station-art" aria-hidden="true">
         <div class="art-waves"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <span id="station-mark"></span>
+        <img id="station-logo" class="station-logo" alt="">
       </div>
       <div class="station-summary">
         <h3 id="current-name"></h3>
@@ -57,7 +58,15 @@
         <span class="search-icon" aria-hidden="true"></span>
         <input id="search" type="search" placeholder="搜索电台、语言或地区" autocomplete="off">
       </label>
-      <div id="filters" class="filters" role="group" aria-label="按分类筛选"></div>
+      <div class="directory-filters">
+        <label class="group-filter">
+          <span class="visually-hidden">电台分组</span>
+          <select id="station-group">
+            <option value="">所有分组</option>
+          </select>
+        </label>
+        <div id="filters" class="filters" role="group" aria-label="按分类筛选"></div>
+      </div>
       <ul id="station-list" class="station-list" aria-label="电台列表"></ul>
       <p class="empty-state" id="empty-state" hidden></p>
     </section>

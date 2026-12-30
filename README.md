@@ -11,11 +11,11 @@ npm ci
 npm run dev
 ```
 
-打开 http://127.0.0.1:8080 。改动 `public/` 下的文件后，重新运行 `npm run build` 并刷新页面。预览服务默认只监听本机，可以通过 `HOST` 和 `PORT` 调整监听地址和端口。
+打开 http://127.0.0.1:8080 。改动 `public/` 下的文件后，重新运行 `npm run build` 并刷新页面。修改电台目录后也要重启预览服务，以便重新加载同源转发使用的电台清单。预览服务默认只监听本机，可以通过 `HOST` 和 `PORT` 调整监听地址和端口。
 
 ## 部署到远程服务器
 
-用 `npm ci && npm run build` 生成 `dist/`，把整个目录发布到支持 HTTPS 的静态网站服务。播放器、目录和 HLS 库都由站点提供，直播流由浏览器向各电台请求。
+用 `npm ci && npm run build` 生成 `dist/`，把整个目录发布到支持 HTTPS 的静态网站服务。纯静态部署直接向电台请求直播流。要使用与本地预览相同的 HLS 转发，可运行 `npm start` 提供页面和直播转发，并用 HTTPS 反向代理公开该服务。
 
 仓库也提供 Caddy 容器配置。把域名的 DNS 指向服务器，开放 TCP 80 和 443，再在仓库根目录运行：
 
@@ -30,6 +30,8 @@ docker run -d --name web-radio-player --restart unless-stopped \
 
 ## 维护电台
 
-在 `public/stations.js` 维护电台目录。保留现有电台的 `id`，以便用户继续使用收藏。使用 HTTPS 直播地址，并将 `format` 标为 `hls`、`mp3` 或 `aac`。JavaScript HLS 播放要求上游允许网页来源跨域读取播放列表和分片。新增电台时用 Safari 和 Chrome 实际试听，并在 Wi-Fi 和移动网络上各验证一次。iPhone 和 iPad 使用系统音量键调节音量。
+在 `public/stations.js` 维护电台目录和分组。保留现有电台的 `id`，以便用户继续使用收藏。优先使用 HTTPS 直播地址，并将 `format` 标为 `hls` 或 `audio`。将 PNG 或 JPEG 台标放入 `public/logos/`，用字母、数字、连字符或下划线命名，再将 `logo` 指向对应文件。未配置台标时，播放器显示电台名称缩写。
+
+JavaScript HLS 播放要求上游允许网页来源跨域读取播放列表和分片。目录中带 `relay: true` 的 HLS 电台由 Node 服务同源转发，允许访问的上游主机维护在 `scripts/hls-relay.mjs`。iPhone 和 iPad 使用系统音量键调节音量。
 
 第三方 hls.js 的许可证随构建输出发布在 `vendor/hls-license.txt`。

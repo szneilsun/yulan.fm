@@ -1,4 +1,5 @@
-import { stations } from './stations.js';
+import { stationGroups, stations } from './stations.js';
+import { hlsRelay } from './runtime.js';
 
 const settingsKey = 'web-radio-settings-v1';
 const appleMobile = /iP(hone|od|ad)/.test(navigator.userAgent) ||
@@ -20,6 +21,7 @@ const volume = byId('volume');
 const audioHost = byId('audio-host');
 const filters = byId('filters');
 const stationList = byId('station-list');
+const groupFilter = byId('station-group');
 const search = byId('search');
 
 function loadSettings() {
@@ -48,7 +50,24 @@ function saveSettings() {
 }
 
 function stationDetail(station) {
-  return `${station.language} · ${station.region}`;
+  return [station.language, station.region ?? station.group].filter(Boolean).join(' · ');
+}
+
+function stationMark(station) {
+  return station.mark ?? station.name.match(/^[A-Za-z]{2,4}/)?.[0].toUpperCase() ??
+    Array.from(station.name).slice(0, 2).join('');
+}
+
+function renderLogo(image, logo) {
+  image.onload = () => { image.dataset.loaded = 'true'; };
+  image.onerror = () => { delete image.dataset.loaded; };
+  if (image.getAttribute('src') === logo) return;
+  delete image.dataset.loaded;
+  if (logo) {
+    image.src = logo;
+  } else {
+    image.removeAttribute('src');
+  }
 }
 
 function visibleStations() {
@@ -56,13 +75,18 @@ function visibleStations() {
   return stations.filter((station) => {
     const inCategory = category === '全部' || station.category === category ||
       (category === '收藏' && favorites.has(station.id));
-    const description = [station.name, station.language, station.region, station.mark].join(' ');
-    return inCategory && description.toLocaleLowerCase().includes(query);
+    const inGroup = !groupFilter.value || station.group === groupFilter.value;
+    const description = [station.name, station.alias, station.language, station.region, station.group, station.mark].join(' ');
+    return inCategory && inGroup && description.toLocaleLowerCase().includes(query);
   });
 }
 
 function renderFilters() {
-  const categories = ['全部', ...new Set(stations.map((station) => station.category)), '收藏'];
+  const availableGroups = new Set(stations.map((station) => station.group));
+  for (const group of stationGroups) {
+    if (availableGroups.has(group)) groupFilter.add(new Option(group, group));
+  }
+  const categories = ['全部', ...new Set(stations.flatMap((station) => station.category ?? [])), '收藏'];
   for (const name of categories) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -98,8 +122,17 @@ function stationRow(station) {
   const mark = document.createElement('span');
   mark.className = 'station-mark';
   mark.setAttribute('aria-hidden', 'true');
-  mark.style.setProperty('--station-color', station.color);
-  mark.textContent = station.mark;
+  if (station.color) mark.style.setProperty('--station-color', station.color);
+  mark.textContent = stationMark(station);
+  if (station.logo) {
+    const image = document.createElement('img');
+    image.className = 'station-logo';
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    renderLogo(image, station.logo);
+    mark.append(image);
+  }
 
   const label = document.createElement('span');
   label.className = 'station-label';
@@ -155,20 +188,22 @@ function renderDirectory() {
   byId('station-count').textContent = `${visible.length} 个电台`;
   const empty = byId('empty-state');
   empty.hidden = visible.length > 0;
-  empty.textContent = category === '收藏' && !search.value.trim() ? '还没有收藏的电台' : '没有找到匹配的电台';
+  empty.textContent = category === '收藏' && !favorites.size ? '还没有收藏的电台' : '没有找到匹配的电台';
 }
 
 function renderCurrent() {
   byId('current-name').textContent = selected.name;
   byId('current-detail').textContent = stationDetail(selected);
-  byId('station-mark').textContent = selected.mark;
-  byId('station-art').style.setProperty('--station-color', selected.color);
+  byId('station-mark').textContent = stationMark(selected);
+  byId('station-art').style.setProperty('--station-color', selected.color ?? '');
+  renderLogo(byId('station-logo'), selected.logo);
   highlightCurrent();
 
   if ('mediaSession' in navigator && 'MediaMetadata' in window) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: selected.name,
       artist: stationDetail(selected),
+      artwork: selected.logo ? [{ src: new URL(selected.logo, document.baseURI).href }] : [],
     });
   }
 }
@@ -260,6 +295,7 @@ function openAudio(station) {
   watchBuffering(playback, '正在连接…');
   const Hls = window.Hls;
   const isHls = station.format === 'hls';
+  const source = station.relay && hlsRelay ? `./hls/${station.id}/index.m3u8` : station.url;
   const nativeHls = isHls && Boolean(audio.canPlayType('application/vnd.apple.mpegurl'));
   // Some Chrome versions advertise native HLS but cannot decode certain audio-only streams.
   const useHlsJs = isHls && Hls?.isSupported() && (!nativeHls || !preferNativeHls);
@@ -272,12 +308,12 @@ function openAudio(station) {
       }
     });
     hls.attachMedia(audio);
-    hls.loadSource(station.url);
+    hls.loadSource(source);
   } else if (isHls && !nativeHls) {
     playbackFailed(playback, '当前浏览器无法播放该 HLS 电台', false);
     return;
   } else {
-    audio.src = station.url;
+    audio.src = source;
   }
 
   if (active !== playback) return;
@@ -326,6 +362,7 @@ volume.addEventListener('input', () => {
   saveSettings();
 });
 search.addEventListener('input', renderDirectory);
+groupFilter.addEventListener('change', renderDirectory);
 byId('previous').addEventListener('click', () => stepStation(-1));
 byId('next').addEventListener('click', () => stepStation(1));
 play.addEventListener('click', () => {
