@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f6ef">
+  <meta name="theme-color" content="#141210">
   <meta name="description" content="在手机和电脑上收听网络电台。">
   <title>网络电台</title>
   <link rel="stylesheet" href="./styles.css">
@@ -13,7 +13,7 @@
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <h1>网络电台</h1>
+      <h1><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>网络电台</h1>
       <a class="jump-link" href="#directory">浏览电台 <span aria-hidden="true">↓</span></a>
     </div>
   </header>
@@ -25,9 +25,11 @@
         <p id="playback-status" class="status" role="status" data-state="idle">等待播放</p>
       </div>
       <div class="station-art" id="station-art" aria-hidden="true">
-        <div class="art-waves"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <span id="station-mark"></span>
-        <img id="station-logo" class="station-logo" alt="">
+        <img class="receiver-photo" src="./receiver.webp" alt="" width="1120" height="600" fetchpriority="high">
+        <div class="station-badge">
+          <span id="station-mark"></span>
+          <img id="station-logo" class="station-logo" alt="">
+        </div>
       </div>
       <div class="station-summary">
         <h3 id="current-name"></h3>

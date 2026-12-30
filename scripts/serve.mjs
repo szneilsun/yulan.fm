@@ -6,6 +6,7 @@ import { createHlsRelay } from './hls-relay.mjs';
 const paths = new Map([
   ['/', ['index.html', 'text/html']],
   ['/styles.css', ['styles.css', 'text/css']],
+  ['/receiver.webp', ['receiver.webp', 'image/webp']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/stations.js', ['stations.js', 'text/javascript']],
   ['/vendor/hls.min.js', ['vendor/hls.min.js', 'text/javascript']],
@@ -53,7 +54,7 @@ const server = createServer(async (request, response) => {
   try {
     const { size } = await stat(file);
     response.writeHead(200, {
-      'Content-Type': logo ? type : `${type}; charset=utf-8`,
+      'Content-Type': type.startsWith('image/') ? type : `${type}; charset=utf-8`,
       'Content-Length': size,
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
