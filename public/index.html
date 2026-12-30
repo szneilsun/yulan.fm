@@ -27,13 +27,17 @@
         <p id="playback-status" class="status" role="status" data-state="idle">等待播放</p>
       </div>
       <div class="station-art" id="station-art" aria-hidden="true">
-        <img class="receiver-photo" src="./receiver.webp" alt="" width="1120" height="600" fetchpriority="high">
+        <div class="receiver-scene">
+          <div class="receiver-frame">
+            <img class="receiver-photo" src="./receiver.webp" alt="" width="1120" height="600" fetchpriority="high">
+            <div class="receiver-knob">
+              <img class="receiver-knob-face" src="./receiver-knob.webp" alt="" width="320" height="320">
+            </div>
+          </div>
+        </div>
         <div class="station-badge">
           <span id="station-mark"></span>
           <img id="station-logo" class="station-logo" alt="">
-        </div>
-        <div class="receiver-meter">
-          <span></span><span></span><span></span><span></span><span></span>
         </div>
       </div>
       <div class="station-summary">
