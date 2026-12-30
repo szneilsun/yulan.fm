@@ -284,7 +284,7 @@ function setPlaybackState(state, message) {
   const label = state === 'error' ? '重试' : running ? '暂停' : '播放';
   play.dataset.active = String(running);
   play.setAttribute('aria-label', label);
-  byId('play-label').textContent = label;
+  play.title = label;
 
   if ('mediaSession' in navigator) {
     navigator.mediaSession.playbackState = state === 'idle' ? 'none' : running ? 'playing' : 'paused';
