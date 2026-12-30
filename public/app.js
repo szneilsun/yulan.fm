@@ -6,12 +6,12 @@ const appleMobile = /iP(hone|od|ad)/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const preferNativeHls = appleMobile || navigator.vendor === 'Apple Computer, Inc.';
 const stationById = new Map(stations.map((station) => [station.id, station]));
-const quickCategories = ['全部', '新闻资讯', '音乐', '交通出行', '收藏'];
-const extraCategories = ['财经商业', '戏曲故事', '生活服务', '体育'];
+const categories = ['全部', '新闻资讯', '音乐', '交通出行', '财经商业', '戏曲故事', '生活服务', '体育', '收藏'];
 const settings = loadSettings();
 const favorites = new Set(settings.favorites);
 let selected = stationById.get(settings.stationId) ?? stations[0];
 let category = '全部';
+let group = '';
 let active = null;
 let retryTimer = null;
 let retryCount = 0;
@@ -23,8 +23,9 @@ const volume = byId('volume');
 const audioHost = byId('audio-host');
 const filters = byId('filters');
 const stationList = byId('station-list');
-const groupFilter = byId('station-group');
-const moreCategories = byId('more-categories');
+const regionFilter = byId('region-filter');
+const regionDialog = byId('region-dialog');
+const regionOptions = byId('region-options');
 const search = byId('search');
 
 function loadSettings() {
@@ -78,30 +79,22 @@ function visibleStations() {
   return stations.filter((station) => {
     const inCategory = category === '全部' || station.categories?.includes(category) ||
       (category === '收藏' && favorites.has(station.id));
-    const inGroup = !groupFilter.value || station.group === groupFilter.value;
+    const inGroup = !group || station.group === group;
     const description = [station.name, station.alias, station.language, station.region, station.group, station.mark].join(' ');
     return inCategory && inGroup && description.toLocaleLowerCase().includes(query);
   });
 }
 
 function selectCategory(name) {
-  category = name || '全部';
+  category = name;
   for (const button of filters.children) {
     button.setAttribute('aria-pressed', String(button.dataset.category === category));
   }
-  moreCategories.value = extraCategories.includes(category) ? category : '';
-  moreCategories.dataset.active = String(Boolean(moreCategories.value));
   renderDirectory();
 }
 
 function renderFilters() {
-  const availableGroups = new Set(stations.map((station) => station.group));
-  for (const group of stationGroups) {
-    if (availableGroups.has(group)) groupFilter.add(new Option(group, group));
-  }
-  for (const name of extraCategories) moreCategories.add(new Option(name, name));
-  moreCategories.addEventListener('change', () => selectCategory(moreCategories.value));
-  for (const name of quickCategories) {
+  for (const name of categories) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'filter';
@@ -110,6 +103,30 @@ function renderFilters() {
     button.setAttribute('aria-pressed', String(name === category));
     button.addEventListener('click', () => selectCategory(name));
     filters.append(button);
+  }
+}
+
+function renderRegionOptions() {
+  const availableGroups = new Set(stations.map((station) => station.group));
+  const groups = ['', ...stationGroups.filter((name) => availableGroups.has(name))];
+  for (const name of groups) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'filter';
+    button.textContent = name || '所有地区';
+    button.dataset.group = name;
+    button.setAttribute('aria-pressed', String(name === group));
+    button.addEventListener('click', () => {
+      group = name;
+      regionFilter.textContent = group ? `地区 · ${group}` : '地区';
+      regionFilter.dataset.active = String(Boolean(group));
+      for (const option of regionOptions.children) {
+        option.setAttribute('aria-pressed', String(option.dataset.group === group));
+      }
+      regionDialog.close();
+      renderDirectory();
+    });
+    regionOptions.append(button);
   }
 }
 
@@ -372,7 +389,10 @@ volume.addEventListener('input', () => {
   saveSettings();
 });
 search.addEventListener('input', renderDirectory);
-groupFilter.addEventListener('change', renderDirectory);
+regionFilter.addEventListener('click', () => {
+  regionDialog.showModal();
+  regionOptions.querySelector('[aria-pressed="true"]').focus();
+});
 byId('previous').addEventListener('click', () => stepStation(-1));
 byId('next').addEventListener('click', () => stepStation(1));
 play.addEventListener('click', () => {
@@ -398,5 +418,6 @@ if ('mediaSession' in navigator) {
 }
 
 renderFilters();
+renderRegionOptions();
 renderDirectory();
 renderCurrent();

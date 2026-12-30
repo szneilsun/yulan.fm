@@ -61,21 +61,19 @@
         <span class="search-icon" aria-hidden="true"></span>
         <input id="search" type="search" placeholder="搜索电台、语言或地区" autocomplete="off">
       </label>
-      <div class="directory-filters">
-        <label class="filter-select">
-          <span class="visually-hidden">电台分组</span>
-          <select id="station-group">
-            <option value="">所有分组</option>
-          </select>
-        </label>
-        <label class="filter-select">
-          <span class="visually-hidden">更多分类</span>
-          <select id="more-categories">
-            <option value="">更多分类</option>
-          </select>
-        </label>
+      <div class="directory-filters" role="group" aria-label="筛选电台">
+        <button id="region-filter" class="filter region-filter" type="button" aria-haspopup="dialog" aria-controls="region-dialog">地区</button>
         <div id="filters" class="filters" role="group" aria-label="按分类筛选"></div>
       </div>
+      <dialog id="region-dialog" class="region-dialog" aria-labelledby="region-title">
+        <div class="region-heading">
+          <h3 id="region-title">选择地区</h3>
+          <form method="dialog">
+            <button class="filter" type="submit">关闭</button>
+          </form>
+        </div>
+        <div id="region-options" class="region-options" role="group" aria-label="地区分组"></div>
+      </dialog>
       <ul id="station-list" class="station-list" aria-label="电台列表"></ul>
       <p class="empty-state" id="empty-state" hidden></p>
     </section>
