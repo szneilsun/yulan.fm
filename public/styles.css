@@ -409,6 +409,10 @@ h1, h2, h3, p { margin: 0; }
   scrollbar-color: #745540 transparent;
 }
 .filters { display: flex; gap: 4px; }
+.filters .filter { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.filter .heart { font-size: 1.1rem; line-height: 1; width: 1em; }
+.heart::before { content: '♡'; }
+[aria-pressed="true"] > .heart::before { content: '♥'; }
 .filter {
   min-width: 44px;
   min-height: 44px;

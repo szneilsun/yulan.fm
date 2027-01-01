@@ -114,6 +114,7 @@ function renderFilters() {
     button.type = 'button';
     button.className = 'filter';
     button.textContent = name;
+    if (name === '收藏') button.prepend(createHeart());
     button.dataset.category = name;
     button.setAttribute('aria-pressed', String(name === category));
     button.addEventListener('click', () => selectCategory(name));
@@ -145,9 +146,15 @@ function renderRegionOptions() {
   }
 }
 
+function createHeart() {
+  const heart = document.createElement('span');
+  heart.className = 'heart';
+  heart.setAttribute('aria-hidden', 'true');
+  return heart;
+}
+
 function updateFavoriteButton(button, station) {
   const favorite = favorites.has(station.id);
-  button.querySelector('span').textContent = favorite ? '♥' : '♡';
   button.setAttribute('aria-pressed', String(favorite));
 }
 
@@ -191,9 +198,7 @@ function stationRow(station) {
   favorite.type = 'button';
   favorite.className = 'favorite';
   favorite.setAttribute('aria-label', `收藏 ${station.name}`);
-  const heart = document.createElement('span');
-  heart.setAttribute('aria-hidden', 'true');
-  favorite.append(heart);
+  favorite.append(createHeart());
   updateFavoriteButton(favorite, station);
   favorite.addEventListener('click', () => {
     if (favorites.has(station.id)) favorites.delete(station.id);
