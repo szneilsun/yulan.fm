@@ -290,10 +290,11 @@ h1, h2, h3, p { margin: 0; }
   color: var(--ink);
   border: 1px solid var(--border);
 }
-.transport-button:active {
-  background: var(--selected);
-  border-color: #745540;
-  color: var(--accent);
+.transport-button.is-pressed,
+.transport-button:focus-visible:active {
+  background: #382d1c;
+  border-color: #896733;
+  color: #ffcd72;
 }
 .transport-icon {
   display: flex;
@@ -317,11 +318,6 @@ h1, h2, h3, p { margin: 0; }
 }
 .play-button:active { background: var(--accent-hover); }
 @media (hover: hover) and (pointer: fine) {
-  .transport-button:hover {
-    background: var(--selected);
-    border-color: #745540;
-    color: var(--accent);
-  }
   .play-button:hover { background: var(--accent-hover); }
 }
 .play-symbol {

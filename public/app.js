@@ -19,7 +19,7 @@ const stationsByGroup = [...stations].sort((a, b) => {
   const secondPriority = groupPriority.get(second) ?? defaultGroupPriority;
   return firstPriority - secondPriority || groupCollator.compare(first, second);
 });
-const categories = ['全部', '新闻资讯', '音乐', '交通出行', '财经商业', '戏曲故事', '生活服务', '体育', '收藏'];
+const categories = ['全部', '收藏', '新闻资讯', '音乐', '交通出行', '财经商业', '戏曲故事', '生活服务', '体育'];
 const settings = loadSettings();
 const favorites = new Set(settings.favorites);
 let selected = stationById.get(settings.stationId) ?? stations[0];
@@ -452,8 +452,19 @@ regionFilter.addEventListener('click', () => {
   regionDialog.showModal();
   regionOptions.querySelector('[aria-pressed="true"]').focus();
 });
-byId('previous').addEventListener('click', () => stepStation(-1));
-byId('next').addEventListener('click', () => stepStation(1));
+for (const [id, direction] of [['previous', -1], ['next', 1]]) {
+  const button = byId(id);
+  button.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    button.classList.add('is-pressed');
+  });
+  const release = () => button.classList.remove('is-pressed');
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
+    button.addEventListener(type, release);
+  }
+  window.addEventListener('blur', release);
+  button.addEventListener('click', () => stepStation(direction));
+}
 play.addEventListener('click', () => {
   if (active || retryTimer !== null) stopPlayback();
   else startPlayback();
