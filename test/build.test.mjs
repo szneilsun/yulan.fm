@@ -20,10 +20,14 @@ test('build produces the static site and vendor assets', async () => {
   assert.ok((await stat(new URL('vendor/hls.min.js', dist))).size > 100_000);
 });
 
-test('both iPhone themes use distinct 180px PNGs with a dark manifest fallback', async () => {
+test('iOS and favicon share a single static PNG while the header retains a light variant', async () => {
   const html = await readFile(new URL('index.html', dist), 'utf8');
-  const icon = html.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"/)?.[1];
-  assert.equal(icon, './apple-touch-icon-180x180.png');
+  assert.deepEqual(html.match(/<link rel="apple-touch-icon"[^>]*>/g), [
+    '<link rel="apple-touch-icon" href="/yulan.png">',
+  ]);
+  assert.ok(html.includes('<link rel="icon" type="image/png" href="/yulan.png">'));
+  assert.ok(html.includes('<meta name="apple-mobile-web-app-title" content="白玉兰FM">'));
+  const icon = './yulan.png';
   assert.match(html, /rel="manifest" href="\.\/manifest\.json"/);
   const manifest = JSON.parse(await readFile(new URL('manifest.json', dist), 'utf8'));
   assert.ok(manifest.icons.some(entry => entry.src === icon && entry.sizes === '180x180'));
