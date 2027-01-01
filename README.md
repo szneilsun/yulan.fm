@@ -28,6 +28,16 @@ docker run -d --name web-radio-player --restart unless-stopped \
 
 将 `radio.example.com` 换成实际域名。Caddy 会为符合条件的域名自动申请和续期证书。如果已有 HTTPS 反向代理，也可以留空 `RADIO_SITE`，让 Caddy 在容器的 8080 端口提供 HTTP。
 
+### Nginx 同端口 HTTP / HTTPS（可选）
+
+当前电台站点在同一公网端口提供 HTTP 和 HTTPS。此行为由 Nginx 处理，不依赖前端构建或 Caddy。需要兼容明文访问时，在电台专用的 `listen ... ssl` 所在 `server` 块中使用以下规则，替换原有的 497 拒绝规则：
+
+```nginx
+error_page 497 = $uri$is_args$args;
+```
+
+修改前备份配置，执行 `nginx -t` 通过后再重载。分别用两种协议检查首页、`/yulan.png`、`/runtime.js` 和一个已启用转发的电台的 HLS 清单。HTTP 不加密，仅建议用于对照测试；不同协议下的收藏和播放记录相互独立。
+
 ## 维护电台
 
 在 `public/stations.js` 维护电台目录和分组。保留现有电台的 `id`，以便用户继续使用收藏。按节目类型填写 `categories` 数组，可使用 `新闻资讯`、`音乐`、`交通出行`、`财经商业`、`戏曲故事`、`生活服务` 和 `体育`。例如交通音乐频道可同时使用 `["交通出行", "音乐"]`。优先使用 HTTPS 直播地址，并将 `format` 标为 `hls` 或 `audio`。将 PNG 或 JPEG 台标放入 `public/logos/`，用字母、数字、连字符或下划线命名，再将 `logo` 指向对应文件。未配置台标时，播放器显示电台名称缩写。
