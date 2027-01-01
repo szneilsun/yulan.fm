@@ -15,6 +15,16 @@ test('preview server serves static assets and rejects unsupported methods', asyn
   assert.match(index.headers.get('content-type'), /^text\/html/);
   assert.match(await index.text(), /<title>白玉兰FM<\/title>/);
 
+  const icon = await fetch(`${origin}/yulan.png`);
+  const fallback = await fetch(`${origin}/apple-touch-icon-precomposed.png`);
+  assert.equal(fallback.status, 200);
+  assert.equal(fallback.headers.get('content-type'), 'image/png');
+  assert.deepEqual(await fallback.arrayBuffer(), await icon.arrayBuffer());
+  const favicon = await fetch(`${origin}/favicon.ico`);
+  assert.equal(favicon.status, 200);
+  assert.equal(favicon.headers.get('content-type'), 'image/x-icon');
+  assert.deepEqual([...new Uint8Array(await favicon.arrayBuffer(), 0, 4)], [0, 0, 1, 0]);
+
   const runtime = await fetch(`${origin}/runtime.js`);
   assert.equal(runtime.status, 200);
   assert.equal(await runtime.text(), 'export const hlsRelay = true;\n');
