@@ -23,10 +23,16 @@ test('build produces the static site and vendor assets', async () => {
 test('both iPhone themes use distinct 180px PNGs with a dark manifest fallback', async () => {
   const html = await readFile(new URL('index.html', dist), 'utf8');
   const icon = html.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"/)?.[1];
-  assert.ok(icon);
-  assert.match(html, /rel="manifest" href="\.\/site\.webmanifest"/);
-  const manifest = JSON.parse(await readFile(new URL('site.webmanifest', dist), 'utf8'));
+  assert.equal(icon, './apple-touch-icon-180x180.png');
+  assert.match(html, /rel="manifest" href="\.\/manifest\.json"/);
+  const manifest = JSON.parse(await readFile(new URL('manifest.json', dist), 'utf8'));
   assert.ok(manifest.icons.some(entry => entry.src === icon && entry.sizes === '180x180'));
+  for (const size of [192, 512]) {
+    const entry = manifest.icons.find(item => item.sizes === `${size}x${size}`);
+    const png = await readFile(new URL(entry.src, dist));
+    assert.equal(png.readUInt32BE(16), size);
+    assert.equal(png.readUInt32BE(20), size);
+  }
   const lightIcon = html.match(/<source media="\(prefers-color-scheme: light\)" srcset="([^"]+)"/)?.[1];
   assert.ok(lightIcon);
   const images = await Promise.all([icon, lightIcon].map(src => readFile(new URL(src, dist))));
