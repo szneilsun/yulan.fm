@@ -87,14 +87,19 @@ function renderLogo(image, logo) {
   }
 }
 
+function activeGroup() {
+  return category === '收藏' ? '' : group;
+}
+
 function visibleStations() {
+  const region = activeGroup();
   const query = search.value.trim().toLocaleLowerCase();
   const catalog = category === '全部' ? stationsByGroup : stations;
   return catalog.filter((station) => {
     const inCategory = category === '全部' || station.categories?.includes(category) ||
       (category === '收藏' && favorites.has(station.id));
     const regionGroup = stationGroup(station);
-    const inGroup = !group || regionGroup === group;
+    const inGroup = !region || regionGroup === region;
     const description = [station.name, station.alias, station.language, station.region, regionGroup, station.mark].join(' ');
     return inCategory && inGroup && description.toLocaleLowerCase().includes(query);
   });
@@ -134,8 +139,6 @@ function renderRegionOptions() {
     button.setAttribute('aria-pressed', String(name === group));
     button.addEventListener('click', () => {
       group = name;
-      regionFilter.textContent = group ? `地区 · ${group}` : '地区';
-      regionFilter.dataset.active = String(Boolean(group));
       for (const option of regionOptions.children) {
         option.setAttribute('aria-pressed', String(option.dataset.group === group));
       }
@@ -255,6 +258,10 @@ function stationSections(list) {
 }
 
 function renderDirectory() {
+  const region = activeGroup();
+  regionFilter.disabled = category === '收藏';
+  regionFilter.textContent = region ? `地区 · ${region}` : '地区';
+  regionFilter.dataset.active = String(Boolean(region));
   const visible = visibleStations();
   const lists = category === '全部' ? stationSections(visible) : [stationRows(visible, '电台列表')];
   stationList.replaceChildren(...lists);

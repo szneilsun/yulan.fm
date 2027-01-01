@@ -426,7 +426,8 @@ h1, h2, h3, p { margin: 0; }
 .directory-filters .filter { flex: 0 0 auto; white-space: nowrap; }
 .directory-filters .filter:focus-visible { outline-offset: -3px; }
 .region-filter, .region-options .filter { border-color: var(--border); }
-.filter:hover { color: var(--ink); background: var(--panel); }
+.region-filter:disabled { opacity: .5; cursor: default; }
+.filter:enabled:hover { color: var(--ink); background: var(--panel); }
 .filter[aria-pressed="true"], .region-filter[data-active="true"] {
   color: var(--accent);
   background: var(--selected);
