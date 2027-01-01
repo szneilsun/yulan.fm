@@ -1,0 +1,11 @@
+{
+  "name": "白玉兰FM",
+  "short_name": "白玉兰FM",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png?v=2",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

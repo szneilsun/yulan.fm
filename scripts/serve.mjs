@@ -6,8 +6,11 @@ import { createHlsRelay } from './hls-relay.mjs';
 
 const paths = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/site.webmanifest', ['site.webmanifest', 'application/manifest+json']],
   ['/styles.css', ['styles.css', 'text/css']],
+  ['/wordmark.png', ['wordmark.png', 'image/png']],
   ['/brand-mark.png', ['brand-mark.png', 'image/png']],
+  ['/apple-touch-icon-light.png', ['apple-touch-icon-light.png', 'image/png']],
   ['/apple-touch-icon.png', ['apple-touch-icon.png', 'image/png']],
   ['/receiver.webp', ['receiver.webp', 'image/webp']],
   ['/receiver-knob.webp', ['receiver-knob.webp', 'image/webp']],

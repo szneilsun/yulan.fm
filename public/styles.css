@@ -55,26 +55,63 @@ h1, h2, h3, p { margin: 0; }
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 1.35rem;
-  font-weight: 740;
-  letter-spacing: -.045em;
+}
+
+.wordmark {
+  width: 128px;
+  height: auto;
 }
 
 .brand-icon {
+  border-radius: 22%;
   display: block;
   width: 36px;
   height: 36px;
   flex: 0 0 auto;
 }
 
-.jump-link {
-  color: var(--muted);
-  font-size: .875rem;
-  text-decoration: none;
-  padding: 11px 0 11px 10px;
+.settings { position: relative; }
+.settings summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+  border-radius: 12px;
+  cursor: pointer;
+  list-style: none;
 }
-.jump-link:hover { color: var(--accent); }
-.jump-link span { margin-inline-start: 6px; color: var(--accent); }
+.settings summary::-webkit-details-marker { display: none; }
+.settings[open] summary, .settings summary:hover, .settings-options button:hover {
+  background: var(--selected);
+}
+.settings-options {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 156px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px #0005;
+}
+.settings-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink);
+  background: transparent;
+}
+.settings-options span { color: var(--muted); font-size: 1.25rem; }
+#about-dialog { width: min(340px, calc(100% - 32px)); }
+#about-dialog p { color: var(--muted); margin-block: 16px 6px; }
 
 .layout {
   max-width: 1240px;
@@ -253,7 +290,7 @@ h1, h2, h3, p { margin: 0; }
   color: var(--ink);
   border: 1px solid var(--border);
 }
-.transport-button:hover {
+.transport-button:active {
   background: var(--selected);
   border-color: #745540;
   color: var(--accent);
@@ -272,26 +309,34 @@ h1, h2, h3, p { margin: 0; }
 #previous .transport-icon { transform: scaleX(-1); }
 
 .play-button {
-  width: 74px;
-  height: 74px;
+  width: 84px;
+  height: 84px;
   background: var(--accent);
   color: var(--accent-ink);
   border: 0;
 }
-.play-button:hover { background: var(--accent-hover); }
+.play-button:active { background: var(--accent-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .transport-button:hover {
+    background: var(--selected);
+    border-color: #745540;
+    color: var(--accent);
+  }
+  .play-button:hover { background: var(--accent-hover); }
+}
 .play-symbol {
-  width: 23px;
-  height: 27px;
+  width: 26px;
+  height: 31px;
   background: currentColor;
   clip-path: var(--play-shape);
   transform: translateX(2px);
 }
 .play-button[data-active="true"] .play-symbol {
-  width: 20px;
-  height: 24px;
+  width: 23px;
+  height: 28px;
   background: transparent;
   border: solid currentColor;
-  border-width: 0 6px;
+  border-width: 0 7px;
   clip-path: none;
   transform: none;
 }
@@ -388,7 +433,7 @@ h1, h2, h3, p { margin: 0; }
   border-color: #745540;
 }
 
-.region-dialog {
+dialog {
   width: min(456px, calc(100% - 32px));
   max-height: min(520px, 80dvh);
   padding: 16px;
@@ -398,15 +443,15 @@ h1, h2, h3, p { margin: 0; }
   background: var(--panel);
   color: var(--ink);
 }
-.region-dialog::backdrop { background: #0a0807b3; }
-.region-heading {
+dialog::backdrop { background: #0a0807b3; }
+.dialog-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   margin-bottom: 8px;
 }
-.region-heading h3 { font-size: 1.05rem; }
+.dialog-heading :is(h2, h3) { font-size: 1.05rem; }
 .region-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
@@ -486,7 +531,8 @@ h1, h2, h3, p { margin: 0; }
 
 @media (max-width: 760px) {
   .masthead-inner { min-height: 64px; padding-inline: 17px; }
-  .masthead h1 { font-size: 1.22rem; gap: 9px; }
+  .masthead h1 { gap: 9px; }
+  .wordmark { width: 112px; }
   .brand-icon { width: 32px; height: 32px; }
   .layout { grid-template-columns: minmax(0, 1fr); margin-top: 18px; padding-inline: 16px; gap: 26px; }
   .player { padding: 15px; position: static; border-radius: 18px; }

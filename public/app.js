@@ -431,6 +431,23 @@ volume.addEventListener('input', () => {
   saveSettings();
 });
 search.addEventListener('input', renderDirectory);
+const settingsMenu = byId('settings');
+const settingsToggle = settingsMenu.querySelector('summary');
+document.addEventListener('click', (event) => {
+  if (settingsMenu.open && !settingsMenu.contains(event.target)) settingsMenu.open = false;
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && settingsMenu.open) {
+    settingsMenu.open = false;
+    settingsToggle.focus();
+  }
+});
+byId('about').addEventListener('click', () => {
+  settingsMenu.open = false;
+  settingsToggle.focus();
+  byId('about-dialog').showModal();
+});
+
 regionFilter.addEventListener('click', () => {
   regionDialog.showModal();
   regionOptions.querySelector('[aria-pressed="true"]').focus();

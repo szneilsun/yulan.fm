@@ -19,3 +19,28 @@ test('build produces the static site and vendor assets', async () => {
   assert.ok(html.includes('src="./vendor/hls.min.js"'));
   assert.ok((await stat(new URL('vendor/hls.min.js', dist))).size > 100_000);
 });
+
+test('both iPhone themes use distinct 180px PNGs with a dark manifest fallback', async () => {
+  const html = await readFile(new URL('index.html', dist), 'utf8');
+  const icon = html.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"/)?.[1];
+  assert.ok(icon);
+  assert.match(html, /rel="manifest" href="\.\/site\.webmanifest"/);
+  const manifest = JSON.parse(await readFile(new URL('site.webmanifest', dist), 'utf8'));
+  assert.ok(manifest.icons.some(entry => entry.src === icon && entry.sizes === '180x180'));
+  const lightIcon = html.match(/<source media="\(prefers-color-scheme: light\)" srcset="([^"]+)"/)?.[1];
+  assert.ok(lightIcon);
+  const images = await Promise.all([icon, lightIcon].map(src => readFile(new URL(src, dist))));
+  assert.notDeepEqual(images[0], images[1]);
+  for (const png of images) {
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16), 180);
+    assert.equal(png.readUInt32BE(20), 180);
+  }
+});
+
+test('about dialog displays the package version', async () => {
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const html = await readFile(new URL('index.html', dist), 'utf8');
+  assert.ok(html.includes(`当前版本：v${version}`));
+  assert.ok(!html.includes('{{APP_VERSION}}'));
+});
