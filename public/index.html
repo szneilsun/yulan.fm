@@ -10,6 +10,38 @@
   <link rel="apple-touch-icon" href="/yulan.png">
   <meta name="apple-mobile-web-app-title" content="白玉兰FM">
   <link rel="manifest" href="./manifest.json">
+  <script>
+    // Resolve the saved appearance before the first paint.
+    (() => {
+      const key = 'web-radio-theme';
+      const system = matchMedia('(prefers-color-scheme: light)');
+      let preference = 'system';
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved === 'light' || saved === 'dark') preference = saved;
+      } catch { /* Storage is optional. */ }
+
+      function applyTheme() {
+        const light = preference === 'system' ? system.matches : preference === 'light';
+        document.documentElement.dataset.theme = light ? 'light' : 'dark';
+        document.querySelector('meta[name="theme-color"]').content = light ? '#faf6ef' : '#141210';
+        const source = document.querySelector('.masthead picture source');
+        if (source) source.media = light ? 'all' : 'not all';
+      }
+      applyTheme();
+      system.addEventListener('change', applyTheme);
+      document.addEventListener('DOMContentLoaded', () => {
+        const picker = document.getElementById('theme');
+        picker.value = preference;
+        applyTheme();
+        picker.addEventListener('change', () => {
+          preference = picker.value;
+          applyTheme();
+          try { localStorage.setItem(key, preference); } catch { /* Session only. */ }
+        });
+      });
+    })();
+  </script>
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./vendor/hls.min.js"></script>
   <script type="module" src="./app.js"></script>
@@ -32,6 +64,13 @@
           </svg>
         </summary>
         <div class="settings-options">
+          <label class="theme-setting">主题
+            <select id="theme">
+              <option value="system">自动</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+          </label>
           <button type="button" id="about" aria-haspopup="dialog" aria-controls="about-dialog">关于 <span aria-hidden="true">›</span></button>
         </div>
       </details>
